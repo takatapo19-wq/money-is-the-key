@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Money is the key</title>
+<meta name="theme-color" content="#00a862">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm personal money tool, clear numbers, no fuss.
+   IDEA: a pocket ledger page: this month's balance printed large on a green band.
+   PICTURE: the live balance band, then nine coloured expense panels as the working surface.
+   COLOUR and TYPE: white / ink #0b0b10, signal green #00a862 band, one hue per panel; "Inter Tight" + Inter (Cyrillic).
+   LAYOUT: month switcher, balance band, panel grid, income list; a sheet opens per panel. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#eef5f1);--mute:light-dark(#5b6370,#9fb3a8);--line:light-dark(#e4e8ec,#1d3328);--mist:light-dark(#eafaf2,#0e2419);--g:#00a862;--gd:light-dark(#008a50,#36d28c);--card:light-dark(#fff,#0b1c13)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:0 max(4vw,16px)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:20px 0}
+h1{font-size:20px;font-weight:800;margin:0}
+.mon{display:flex;align-items:center;gap:6px}
+.mon b{font:700 17px "Inter Tight",sans-serif;min-width:9.5em;text-align:center;white-space:nowrap}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;padding:0 14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.ico{width:44px;padding:0;display:grid;place-items:center}
+.band{background:var(--g);color:#fff;padding:clamp(28px,5vw,52px) 0}
+.band .lbl{font-size:15px;opacity:.9;margin:0}
+.big{font:800 clamp(40px,9vw,72px)/1.05 "Inter Tight",sans-serif;margin:4px 0 22px;white-space:nowrap}
+.big.neg{color:#ffe0e0}
+.bar{height:14px;border-radius:8px;background:rgba(255,255,255,.28);overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;border-radius:8px;transition:width .4s}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.figs div{border-top:1px solid rgba(255,255,255,.4);padding-top:10px}
+.figs span{display:block;font-size:14px;opacity:.9}
+.figs strong{font:700 clamp(18px,3.4vw,24px) "Inter Tight",sans-serif;white-space:nowrap}
+main{padding:32px 0 64px}
+section+section{margin-top:44px}
+h2{font-size:24px;margin:0 0 4px;line-height:1.2}
+.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.pan{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;padding:16px;border-radius:18px;min-height:150px;border:1px solid var(--line);background:var(--card);transition:transform .15s,box-shadow .15s}
+.pan:hover{transform:translateY(-2px);box-shadow:0 10px 24px -12px color-mix(in srgb,var(--c) 60%,transparent)}
+.badge{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c));box-shadow:0 6px 14px -6px var(--c)}
+.pan .nm{font-weight:600;font-size:15px;line-height:1.25}
+.pan .am{font:800 22px "Inter Tight",sans-serif;white-space:nowrap;margin-top:auto}
+.pan .meta{font-size:13px;color:var(--mute);width:100%;display:flex;justify-content:space-between;gap:8px}
+.pan .sh{height:5px;width:100%;border-radius:4px;background:var(--line);overflow:hidden}
+.pan .sh i{display:block;height:100%;background:var(--c)}
+.list{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .dot{width:40px;height:40px;flex:none;border-radius:12px;background:var(--mist);display:grid;place-items:center;color:var(--gd)}
+.row .nm{flex:1;font-weight:500;overflow-wrap:anywhere}
+.row .nm small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.row .am{font:700 18px "Inter Tight",sans-serif;white-space:nowrap;text-align:right}
+.row button{border:0;background:transparent;color:var(--mute)}
+.row button:hover{color:var(--ink)}
+.empty{padding:24px 16px;text-align:center;color:var(--mute)}
+form{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:10px;margin-top:14px}
+input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.pri{background:var(--g);border-color:var(--g);color:#fff;font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.tot{display:flex;justify-content:space-between;padding:12px 14px;background:var(--mist);font-weight:600}
+.tot .am{font:800 18px "Inter Tight",sans-serif;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin-top:28px}
+dialog{border:0;padding:0;border-radius:22px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(5,15,10,.55)}
+.dh{display:flex;align-items:center;gap:14px;padding:18px 18px 16px;background:color-mix(in srgb,var(--c) 14%,var(--bg))}
+.dh h3{margin:0;font-size:20px;line-height:1.2;flex:1}
+.dh h3 small{display:block;font:500 14px Inter,sans-serif;color:var(--mute)}
+.db{padding:16px 18px 20px}
+#ef{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:0 0 16px}
+#ef .full{grid-column:1/-1}
+#elist{max-height:40dvh;overflow:auto}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:none;align-items:center;gap:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);max-width:calc(100vw - 32px);z-index:9}
+#toast button{background:transparent;color:inherit;border-color:transparent;font-weight:600;text-decoration:underline}
+
+.calwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal .wd{font-size:13px;color:var(--mute);text-align:center;padding-bottom:2px}
+.day{min-height:58px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--g) calc(var(--h,0)*100%),var(--card));font-size:15px}
+.day .s{font-size:13px;color:var(--mute);white-space:nowrap;font-weight:600}
+.day.hot .s{color:light-dark(#063d26,#eafff4)}
+.day.td{border-color:var(--g);border-width:2px}
+.day.sel{outline:3px solid var(--ink);outline-offset:1px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--mist);margin-bottom:14px}
+.tabs button{border:0;background:transparent;font-weight:600;min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.rep{border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--card)}
+.rep h3{margin:0 0 12px;font-size:18px;line-height:1.3}
+.rf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.rf div{background:var(--mist);border-radius:12px;padding:8px 10px}
+.rf span{display:block;font-size:13px;color:var(--mute)}
+.rf strong{font:800 17px "Inter Tight",sans-serif;white-space:nowrap}
+.rep h4{margin:16px 0 8px;font-size:14px;color:var(--mute);font-weight:600}
+.br{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin-bottom:10px}
+.br .t{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.br .t b{white-space:nowrap}
+.br .tr{grid-column:2/-1;height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:-4px}
+.br .tr i{display:block;height:100%;background:var(--c)}
+.br .p{font-size:13px;color:var(--mute);white-space:nowrap}
+.badge.s{width:32px;height:32px;border-radius:10px;box-shadow:none}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:150px}
+.wk div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:13px;color:var(--mute)}
+.wk i{display:block;width:70%;max-width:34px;border-radius:6px 6px 2px 2px;background:var(--g);min-height:2px}
+.wk b{font-size:13px;color:var(--ink);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:0;width:44px;border:0;background:transparent}
+.chips .badge{width:44px;height:44px;border-radius:12px}
+.pl .row{padding:8px 0;border-top:1px solid var(--line)}
+.pl .row:first-child{border-top:0}
+
+.acts{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;margin-bottom:16px}.acts .scan{margin:0}.scan.alt{background:var(--mist);color:var(--ink)}
+@media(max-width:600px){.acts{grid-template-columns:minmax(0,1fr)}}
+.scan{display:flex;align-items:center;gap:14px;width:100%;margin-bottom:16px;padding:14px 16px;border-radius:18px;border:0;background:var(--ink);color:var(--bg);text-align:left;min-height:64px}
+.scan .badge{--c:var(--g);flex:none}
+.scan b{display:block;font:700 17px "Inter Tight",sans-serif}
+.scan small{display:block;font-size:13px;opacity:.75}
+.rv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start;margin-bottom:14px}
+.rv img{width:96px;height:128px;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:var(--mist)}
+#rst{font-size:15px;color:var(--mute)}
+#rst.err{color:#c92a2a}
+.rr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}
+select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+#rf{display:block;margin:0}
+#rf .two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px;margin-bottom:12px}
+#rf .tl{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0 14px;flex-wrap:wrap}
+#rf .tl b{font:800 20px "Inter Tight",sans-serif;white-space:nowrap}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:760px){.calwrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.day{min-height:52px;font-size:14px}.day .s{font-size:13px}.rf strong{font-size:15px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pan{padding:14px;min-height:138px}.pan .am{font-size:19px}#f{grid-template-columns:1fr 1fr}#f .pri{grid-column:1/-1}.figs{gap:8px}.mon b{min-width:7.5em}}
+@media(prefers-reduced-motion:reduce){.bar i,.pan{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Money is the key</h1>
+    <div class="mon">
+      <button class="ico" id="prev" aria-label="Предишен месец"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <b id="mname">…</b>
+      <button class="ico" id="next" aria-label="Следващ месец"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="ico" id="setb" aria-label="Настройки"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+    </div>
+  </header>
+</div>
+<section class="band">
+  <div class="wrap">
+    <p class="lbl">Остават ти за месеца</p>
+    <div class="big" id="left">0,00 €</div>
+    <div class="bar" aria-hidden="true"><i id="barf" style="width:0"></i></div>
+    <div class="figs">
+      <div><span>Доход</span><strong id="fin">0,00 €</strong></div>
+      <div><span>Похарчено</span><strong id="fsp">0,00 €</strong></div>
+      <div><span>Остатък</span><strong id="flt">0,00 €</strong></div>
+    </div>
+  </div>
+</section>
+<main class="wrap">
+  <section>
+    <h2>Разходи</h2>
+    <p class="sub">Натисни панел, за да добавиш разход или да видиш какво си платил.</p>
+    <div class="acts"><button class="scan alt" id="manb" type="button"><span class="badge" style="--c:#3b5bdb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span><b>Въведи разход ръчно</b><small>Сума, категория, дата и бележка</small></span></button><button class="scan" id="scanb" type="button"><span class="badge"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 015.5 6h2l1.5-2h6l1.5 2h2A2.5 2.5 0 0121 8.5v9a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Снимай касова бележка</b><small>Разчитам сумата, датата и магазина и ги разпределям по панели</small></span></button></div>
+    <input type="file" id="scanf" accept="image/*" capture="environment" hidden>
+    <div class="grid" id="grid"></div>
+  </section>
+  <section>
+    <h2>Календар и отчети</h2>
+    <p class="sub">Избери ден от календара и виж отчета за деня, седмицата или месеца.</p>
+    <div class="calwrap">
+      <div class="cal" id="cal"></div>
+      <div>
+        <div class="tabs" role="group" aria-label="Период"><button data-p="day" aria-pressed="true">Ден</button><button data-p="week" aria-pressed="false">Седмица</button><button data-p="month" aria-pressed="false">Месец</button></div>
+        <div class="rep" id="rep"></div>
+      </div>
+    </div>
+  </section>
+  <section>
+    <h2>Месечни доходи</h2>
+    <p class="sub">Заплата, бонуси, наем и всичко друго, което влиза през месеца.</p>
+    <div class="list" id="list"></div>
+    <form id="f" autocomplete="off">
+      <input id="iname" placeholder="Например: Заплата" maxlength="60" required aria-label="Име на дохода">
+      <input id="iam" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Сума в €" required aria-label="Сума в евро">
+      <button class="pri" type="submit">Добави доход</button>
+    </form>
+    <div class="tools"><button id="copy" type="button">Копирай доходите от предишния месец</button></div>
+  </section>
+  <p class="note" id="status">Зареждане…</p>
+</main>
+<dialog id="dlg" aria-labelledby="dt">
+  <div class="dh" id="dh"><div class="badge" id="dbadge"></div><h3 id="dt"></h3><button class="ico" id="dclose" aria-label="Затвори" style="border:0;background:transparent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db">
+    <form id="ef" autocomplete="off">
+      <input id="eam" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="Сума в €" required aria-label="Сума в евро">
+      <input id="edate" type="date" required aria-label="Дата">
+      <input id="enote" class="full" placeholder="Бележка (по желание), напр. Lidl, сметка за ноември" maxlength="80" aria-label="Бележка">
+      <button class="pri full" type="submit" id="esub">Добави разход</button>
+    </form>
+    <div class="list" id="elist"></div>
+  </div>
+</dialog>
+<dialog id="rdlg" aria-labelledby="rt" style="--c:#00a862">
+  <div class="dh"><div class="badge"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></div><h3 id="rt">Касова бележка<small>Провери и потвърди</small></h3><button class="ico" id="rclose" aria-label="Затвори" style="border:0;background:transparent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db">
+    <div class="rv"><img id="rimg" alt="Снимка на бележката"><div id="rst"></div></div>
+    <form id="rf" autocomplete="off" hidden>
+      <div class="two"><input id="rstore" placeholder="Магазин или бележка" maxlength="60" aria-label="Магазин"><input id="rdate" type="date" required aria-label="Дата"></div>
+      <div id="rrows"></div>
+      <div class="tl"><button type="button" id="radd">+ Добави ред</button><span>Общо: <b id="rtot">0,00 €</b></span></div>
+      <button class="pri" type="submit" style="width:100%">Запиши в панелите</button>
+    </form>
+  </div>
+</dialog>
+<dialog id="sdlg" aria-labelledby="st" style="--c:#0b0b10">
+  <div class="dh"><h3 id="st">Настройки</h3><button class="ico" id="sclose" aria-label="Затвори" style="border:0;background:transparent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db">
+    <h4 style="margin:0 0 6px">Архив на данните</h4>
+    <p class="sub" style="margin-bottom:10px">Данните са само в този телефон. Прави архив от време на време, за да не ги изгубиш.</p>
+    <div class="tools" style="margin:0 0 22px"><button id="expb" type="button">Свали архив</button><button id="impb" type="button">Възстанови от архив</button><input type="file" id="impf" accept="application/json,.json" hidden></div>
+    <h4 style="margin:0 0 6px">Умно разчитане на бележки (по желание)</h4>
+    <p class="sub" style="margin-bottom:10px">Без ключ телефонът сам разчита текста безплатно, но по-неточно. С Anthropic API ключ Claude разчита бележката и я разпределя по панели, за около 2–3 цента на бележка. Ключ се взема от console.anthropic.com и се пази само в този телефон.</p>
+    <form id="kf" autocomplete="off" style="grid-template-columns:minmax(0,1fr) auto;margin:0"><input id="kin" type="password" placeholder="sk-ant-..." aria-label="API ключ"><button class="pri" type="submit">Запази</button></form>
+    <p class="note" id="kst" style="margin-top:10px"></p>
+  </div>
+</dialog>
+<div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Отмени</button></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('bg-BG',{style:'currency',currency:'EUR'});
+const MON=['Януари','Февруари','Март','Април','Май','Юни','Юли','Август','Септември','Октомври','Ноември','Декември'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg=(d,w=24)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const CATS=[
+ {id:'bank',name:'Банка',c:'#3b5bdb',i:'<path d="M3 10h18L12 4z"/><path d="M5.5 10v7.5M9.8 10v7.5M14.2 10v7.5M18.5 10v7.5M3 20.5h18"/>'},
+ {id:'power',name:'Ток',c:'#f59f00',i:'<path d="M13.5 2.5L5 13.5h6.5l-1 8 8.5-11h-6.5z" fill="currentColor" fill-opacity=".25"/>'},
+ {id:'water',name:'Вода',c:'#1c9bd6',i:'<path d="M12 3s-6.5 7.2-6.5 11.5a6.5 6.5 0 0013 0C18.5 10.2 12 3 12 3z" fill="currentColor" fill-opacity=".25"/><path d="M9 15a3 3 0 003 3"/>'},
+ {id:'phone',name:'Телефон',c:'#7048e8',i:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>'},
+ {id:'food',name:'Храна',c:'#2f9e44',i:'<path d="M2.5 4h2.2l2.4 11h10.6l2.1-8H6.1"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/>'},
+ {id:'coffee',name:'Кафе',c:'#8d5a3b',i:'<path d="M4 9.5h12v4.5a5 5 0 01-5 5H9a5 5 0 01-5-5z" fill="currentColor" fill-opacity=".25"/><path d="M16 11h1.5a2.5 2.5 0 010 5H16M8 3.5c-.8 1 .8 2 0 3M12 3.5c-.8 1 .8 2 0 3M3 21.5h14"/>'},
+ {id:'smoke',name:'Цигари',c:'#6c757d',i:'<rect x="2" y="14" width="17" height="4" rx="1"/><path d="M14.5 14v4M21.5 14v4M19 10.5c0-1.5-2-1.8-2-3.5M21.5 10.5c0-1.5-2-1.8-2-3.5"/>'},
+ {id:'rest',name:'Ресторанти и заведения',c:'#e8590c',i:'<path d="M6 3v6a2.5 2.5 0 005 0V3M8.5 3v18M17.5 21V3c-2.5 1.5-3.5 5-3.5 8h3.5"/>'},
+ {id:'other',name:'Други',c:'#c2255c',i:'<path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5L12 11.5l8.5-4M12 11.5v9"/>'}
+];
+const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
+const now=new Date();let y=now.getFullYear(),m=now.getMonth();
+const pad=n=>String(n).padStart(2,'0');
+const key=(yy,mm)=>'m-'+yy+'-'+pad(mm+1);
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dShow=s=>{const [a,b,c]=s.split('-');return +c+' '+MON[+b-1].toLowerCase().slice(0,3)+'.'};
+let store=null,cache={},cur={incomes:[],expenses:[]},lastDel=null,tTimer,openCat=null,sel=null,per='day',repTok=0;
+const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Нд'],WDF=['Неделя','Понеделник','Вторник','Сряда','Четвъртък','Петък','Събота'];
+const MG=['януари','февруари','март','април','май','юни','юли','август','септември','октомври','ноември','декември'];
+const num0=new Intl.NumberFormat('bg-BG',{maximumFractionDigits:0});
+const pd=s=>{const [a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+
+const local={get(k){try{return JSON.parse(localStorage.getItem('mik:'+k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem('mik:'+k,JSON.stringify(v))}catch(e){}}};
+async function load(k){
+  if(cache[k])return cache[k];
+  let v=null;
+  if(store){try{const s=await store.doc(k).get();v=s&&s.exists?s.data():null}catch(e){}}
+  if(!v)v=local.get(k);
+  v={incomes:Array.isArray(v&&v.incomes)?v.incomes.map(o=>({...o})):[],expenses:Array.isArray(v&&v.expenses)?v.expenses.map(o=>({...o})):[]};
+  return cache[k]=v;
+}
+let saving=Promise.resolve();
+function save(k,doc){
+  const v={incomes:doc.incomes.slice(),expenses:doc.expenses.slice()};cache[k]=doc;local.set(k,v);
+  if(store)saving=saving.then(()=>store.doc(k).set(v)).catch(()=>{$('status').textContent='Не успях да запиша онлайн. Данните са запазени в този браузър.'});
+}
+const curKey=()=>key(y,m);
+const sum=a=>a.reduce((t,i)=>t+(+i.amount||0),0);
+
+function render(){
+  $('mname').textContent=MON[m]+' '+y;
+  const inc=sum(cur.incomes),spent=sum(cur.expenses),left=inc-spent;
+  $('left').textContent=fmt.format(left);$('left').classList.toggle('neg',left<0);
+  $('fin').textContent=fmt.format(inc);$('fsp').textContent=fmt.format(spent);$('flt').textContent=fmt.format(left);
+  $('barf').style.width=(inc>0?Math.max(0,Math.min(100,left/inc*100)):0)+'%';
+  $('grid').innerHTML=CATS.map(c=>{
+    const ex=cur.expenses.filter(e=>e.cat===c.id),t=sum(ex),p=spent>0?Math.round(t/spent*100):0;
+    return `<button class="pan" data-c="${c.id}" style="--c:${c.c}"><div class="badge">${svg(c.i)}</div><div class="nm">${c.name}</div><div class="am">${esc(fmt.format(t))}</div><div class="sh"><i style="width:${p}%"></i></div><div class="meta"><span>${ex.length} ${ex.length===1?'плащане':'плащания'}</span><span>${p}%</span></div></button>`}).join('');
+  const L=$('list');
+  if(!cur.incomes.length)L.innerHTML='<div class="empty">Още няма въведени доходи за '+esc(MON[m].toLowerCase())+'. Добави първия отдолу.</div>';
+  else L.innerHTML=cur.incomes.map((i,n)=>`<div class="row"><div class="dot">${svg('<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><circle cx="12" cy="12.5" r="2.6"/>',20)}</div><div class="nm">${esc(i.name)}</div><div class="am">${esc(fmt.format(+i.amount||0))}</div><button class="ico" data-e="${n}" aria-label="Промени">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>',18)}</button><button class="ico" data-d="${n}" aria-label="Изтрий">${svg('<path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9 7V4h6v3"/>',18)}</button></div>`).join('')+`<div class="tot"><span>Общо доход</span><span class="am">${esc(fmt.format(inc))}</span></div>`;
+  if(openCat)renderDlg();
+  renderCal();renderReport();
+}
+function renderDlg(){
+  const c=CAT[openCat],ex=cur.expenses.filter(e=>e.cat===c.id).sort((a,b)=>b.date.localeCompare(a.date));
+  $('dt').innerHTML=esc(c.name)+'<small>'+esc(MON[m]+' '+y)+' · '+esc(fmt.format(sum(ex)))+'</small>';
+  $('elist').innerHTML=ex.length?ex.map(e=>`<div class="row"><div class="nm">${esc(e.note||c.name)}<small>${esc(dShow(e.date))}</small></div><div class="am">${esc(fmt.format(+e.amount||0))}</div><button class="ico" data-x="${esc(e.id)}" aria-label="Изтрий">${svg('<path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9 7V4h6v3"/>',18)}</button></div>`).join(''):'<div class="empty">Няма разходи тук за този месец.</div>';
+}
+async function open(){
+  cur=await load(curKey());
+  if(!sel||sel.slice(0,7)!==y+'-'+pad(m+1)){const t=new Date();sel=(t.getFullYear()===y&&t.getMonth()===m)?iso(t):y+'-'+pad(m+1)+'-01'}
+  render();
+}
+function renderCal(){
+  const off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),by={};
+  cur.expenses.forEach(e=>{by[e.date]=(by[e.date]||0)+(+e.amount||0)});
+  const mx=Math.max(0,...Object.values(by)),td=iso(new Date());
+  let h=WD.map(w=>`<div class="wd">${w}</div>`).join('')+'<div></div>'.repeat(off);
+  for(let d=1;d<=n;d++){const ds=y+'-'+pad(m+1)+'-'+pad(d),v=by[ds]||0,r=mx?v/mx:0;
+    h+=`<button class="day${ds===td?' td':''}${ds===sel?' sel':''}${r>.55?' hot':''}" data-d="${ds}" style="--h:${(r*.55).toFixed(2)}" aria-label="${d} ${MG[m]}: ${esc(fmt.format(v))}"><span>${d}</span><span class="s">${v?esc(num0.format(v)):''}</span></button>`}
+  $('cal').innerHTML=h;
+}
+async function renderReport(){
+  if(!sel)return;
+  const d=pd(sel);let a,b;
+  if(per==='day'){a=b=d}
+  else if(per==='week'){a=new Date(d);a.setDate(d.getDate()-(d.getDay()+6)%7);b=new Date(a);b.setDate(a.getDate()+6)}
+  else{a=new Date(y,m,1);b=new Date(y,m+1,0)}
+  const A=iso(a),B=iso(b),ks=[...new Set([key(a.getFullYear(),a.getMonth()),key(b.getFullYear(),b.getMonth())])];
+  const tok=++repTok,docs=await Promise.all(ks.map(k=>k===curKey()?cur:load(k)));if(tok!==repTok)return;
+  const it=docs.flatMap(x=>x.expenses).filter(e=>e.date>=A&&e.date<=B),sp=sum(it);
+  const title=per==='day'?WDF[d.getDay()]+', '+d.getDate()+' '+MG[d.getMonth()]+' '+d.getFullYear()
+    :per==='week'?a.getDate()+' '+MG[a.getMonth()].slice(0,3)+'. – '+b.getDate()+' '+MG[b.getMonth()].slice(0,3)+'. '+b.getFullYear():MON[m]+' '+y;
+  const f=(l,v)=>`<div><span>${l}</span><strong>${esc(v)}</strong></div>`;
+  let h=`<h3>${esc(title)}</h3><div class="rf">`;
+  if(per==='month'){const inc=sum(cur.incomes);h+=f('Доход',fmt.format(inc))+f('Похарчено',fmt.format(sp))+f('Остатък',fmt.format(inc-sp))}
+  else{const days=per==='day'?1:7;h+=f('Похарчено',fmt.format(sp))+f('Плащания',String(it.length))+f(per==='day'?'Най-голямо':'Средно на ден',fmt.format(per==='day'?Math.max(0,...it.map(e=>+e.amount||0)):sp/days))}
+  h+='</div>';
+  if(per==='day')h+='<h4>Добави разход за този ден</h4><div class="chips">'+CATS.map(c=>`<button data-add="${c.id}" aria-label="${c.name}" title="${c.name}" style="--c:${c.c}"><span class="badge">${svg(c.i,20)}</span></button>`).join('')+'</div>';
+  if(per==='week'){const dd=[...Array(7)].map((_,i)=>{const x=new Date(a);x.setDate(a.getDate()+i);const s=iso(x);return sum(it.filter(e=>e.date===s))}),mx=Math.max(1,...dd);
+    h+='<h4>По дни</h4><div class="wk">'+dd.map((v,i)=>`<div><b>${v?esc(num0.format(v)):''}</b><i style="height:${Math.round(v/mx*100)}%"></i>${WD[i]}</div>`).join('')+'</div>'}
+  if(!it.length){h+=`<div class="empty">Няма разходи за ${per==='day'?'този ден':per==='week'?'тази седмица':'този месец'}.</div>`;$('rep').innerHTML=h;return}
+  const bc=CATS.map(c=>({c,t:sum(it.filter(e=>e.cat===c.id))})).filter(x=>x.t>0).sort((p,q)=>q.t-p.t);
+  h+='<h4>По категории</h4>'+bc.map(({c,t})=>{const p=Math.round(t/sp*100);return `<div class="br" style="--c:${c.c}"><span class="badge s">${svg(c.i,17)}</span><div class="t"><span>${c.name}</span><b>${esc(fmt.format(t))}</b></div><span class="p">${p}%</span><div class="tr"><i style="width:${p}%"></i></div></div>`}).join('');
+  const pl=per==='day'?it.slice():it.slice().sort((p,q)=>q.amount-p.amount).slice(0,5);
+  h+=`<h4>${per==='day'?'Плащания':'Най-големи плащания'}</h4><div class="pl">`+pl.map(e=>{const c=CAT[e.cat]||CAT.other;return `<div class="row" style="--c:${c.c}"><span class="badge s">${svg(c.i,17)}</span><div class="nm">${esc(e.note||c.name)}<small>${esc(c.name)}${per==='day'?'':' · '+esc(dShow(e.date))}</small></div><div class="am">${esc(fmt.format(+e.amount||0))}</div></div>`}).join('')+'</div>';
+  $('rep').innerHTML=h;
+}
+function toast(msg,undo){$('tmsg').textContent=msg;$('undo').style.display=undo?'':'none';$('toast').style.display='flex';clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').style.display='none',5000)}
+
+$('prev').onclick=()=>{if(--m<0){m=11;y--}open()};
+$('next').onclick=()=>{if(++m>11){m=0;y++}open()};
+
+// panels
+$('grid').addEventListener('click',e=>{
+  const b=e.target.closest('.pan');if(b)openPanel(b.dataset.c);
+});
+function openPanel(id,date){
+  openCat=id;const c=CAT[id];
+  $('dlg').style.setProperty('--c',c.c);$('dbadge').innerHTML=svg(c.i);
+  const t=new Date();$('edate').value=date||((t.getFullYear()===y&&t.getMonth()===m)?iso(t):y+'-'+pad(m+1)+'-01');
+  $('eam').value='';$('enote').value='';renderDlg();$('dlg').showModal();$('eam').focus();
+}
+$('cal').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;sel=b.dataset.d;renderCal();renderReport()});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;per=b.dataset.p;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderReport()});
+$('rep').addEventListener('click',e=>{const b=e.target.closest('button[data-add]');if(b)openPanel(b.dataset.add,sel)});
+$('dclose').onclick=()=>$('dlg').close();
+$('dlg').addEventListener('close',()=>{openCat=null});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+$('ef').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const amount=Math.round(parseFloat($('eam').value.replace(',','.'))*100)/100,date=$('edate').value;
+  if(!(amount>0)||!/^\d{4}-\d\d-\d\d$/.test(date))return;
+  const item={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),cat:openCat,amount,date,note:$('enote').value.trim()};
+  const k='m-'+date.slice(0,7);
+  if(k===curKey()){cur.expenses.push(item);save(k,cur)}
+  else{const d=await load(k);d.expenses.push(item);save(k,d);toast('Записах го в '+MON[+date.slice(5,7)-1].toLowerCase()+' '+date.slice(0,4)+'.')}
+  $('eam').value='';$('enote').value='';render();$('eam').focus();
+});
+$('elist').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-x]');if(!b)return;
+  const n=cur.expenses.findIndex(x=>x.id===b.dataset.x);if(n<0)return;
+  lastDel={kind:'exp',item:cur.expenses[n]};cur.expenses.splice(n,1);save(curKey(),cur);render();
+  toast('Изтрих разход от '+fmt.format(lastDel.item.amount),true);
+});
+
+// income
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('iname').value.trim(),amount=Math.round(parseFloat($('iam').value.replace(',','.'))*100)/100;
+  if(!name||!(amount>=0))return;
+  const ed=$('f').dataset.edit;
+  if(ed){cur.incomes[+ed]={...cur.incomes[+ed],name,amount};delete $('f').dataset.edit;$('f').querySelector('.pri').textContent='Добави доход'}
+  else cur.incomes.push({id:Date.now().toString(36),name,amount});
+  $('iname').value='';$('iam').value='';save(curKey(),cur);render();
+});
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.d!==undefined){const n=+b.dataset.d;lastDel={kind:'inc',n,item:cur.incomes[n]};cur.incomes.splice(n,1);save(curKey(),cur);render();toast('Изтрих „'+lastDel.item.name+'“',true)}
+  if(b.dataset.e!==undefined){const i=cur.incomes[+b.dataset.e];$('iname').value=i.name;$('iam').value=i.amount;$('f').dataset.edit=b.dataset.e;$('f').querySelector('.pri').textContent='Запази промяната';$('iname').focus()}
+});
+$('undo').onclick=()=>{
+  if(lastDel){if(lastDel.kind==='inc')cur.incomes.splice(lastDel.n,0,lastDel.item);else cur.expenses.push(lastDel.item);lastDel=null;save(curKey(),cur);render()}
+  $('toast').style.display='none';
+};
+$('copy').onclick=async()=>{
+  let py=y,pm=m-1;if(pm<0){pm=11;py--}
+  const p=await load(key(py,pm));
+  if(!p.incomes.length){toast('В '+MON[pm].toLowerCase()+' няма въведени доходи.');return}
+  const have=new Set(cur.incomes.map(i=>i.name));let n=0;
+  p.incomes.forEach(i=>{if(!have.has(i.name)){cur.incomes.push({...i,id:Date.now().toString(36)+n});n++}});
+  save(curKey(),cur);render();toast(n?'Копирах '+n+' дохода от '+MON[pm].toLowerCase()+'.':'Всички доходи вече са въведени.');
+};
+
+// receipt scanning helpers
+async function shrink(file){
+  const img=await createImageBitmap(file).catch(()=>null);if(!img)throw{code:'image_rejected'};
+  const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.85).split(',')[1];
+}
+let sdk=null;
+async function readClaude(file,prompt,signal){
+  if(!navigator.onLine)throw{code:'net'};
+  if(!sdk)sdk=(await import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.12.0/+esm')).default;
+  const client=new sdk({apiKey:getKey(),dangerouslyAllowBrowser:true});
+  const data=await shrink(file);
+  let res;
+  try{res=await client.messages.create({model:'claude-opus-5-5',max_tokens:4000,output_config:{effort:'low'},
+    messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:prompt}]}]},{signal})}
+  catch(e){if(signal.aborted)throw{code:'cancelled'};throw{code:e&&e.status===401?'auth':e&&e.status===429?'rate_limited':'upstream'}}
+  if(res.stop_reason==='refusal')throw{code:'unread'};
+  const t=res.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+  const m=t.match(/\{[\s\S]*\}/);if(!m)throw{code:'unread'};
+  return JSON.parse(m[0]);
+}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no({code:'net'});document.head.append(s)})}
+async function readOcr(file){
+  if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  const {data}=await Tesseract.recognize(file,'bul+eng');
+  const text=data.text||'',lines=text.split('\n').map(l=>l.trim()).filter(Boolean);
+  const num=l=>{const ms=l.replace(/\s+(?=\d{2}\b)/,'').match(/\d+[.,]\d{2}/g);return ms?parseFloat(ms[ms.length-1].replace(',','.')):null};
+  let total=null;
+  for(const l of lines){if(/(ОБЩ|СУМА|TOTAL|ВСИЧКО|ЗА ПЛАЩАНЕ)/i.test(l)){const v=num(l);if(v!=null&&(total==null||v>total))total=v}}
+  if(total==null){const all=lines.map(num).filter(v=>v!=null);if(all.length)total=Math.max(...all)}
+  const dm=text.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})/);
+  let date=null;if(dm){let yy=+dm[3];if(yy<100)yy+=2000;date=yy+'-'+pad(+dm[2])+'-'+pad(+dm[1])}
+  const cur=/(ЛВ|BGN)/i.test(text)&&!/(EUR|€|ЕВРО)/i.test(text)?'BGN':'EUR';
+  if(total==null)return{error:'Не намерих сума. Въведи я ръчно отдолу.'};
+  return{store:(lines[0]||'').slice(0,60),date,currency:cur,total,split:[{cat:'food',amount:total}],ocr:true};
+}
+// receipt scanning
+let scanCtl=null,rUrl=null;
+const getKey=()=>{try{return localStorage.getItem('mik-key')||''}catch(e){return ''}};
+const BGN=1.95583;
+const catOpts=id=>CATS.map(c=>`<option value="${c.id}"${c.id===id?' selected':''}>${c.name}</option>`).join('');
+function addRow(cat,amt){const d=document.createElement('div');d.className='rr';d.innerHTML=`<select aria-label="Категория">${catOpts(cat)}</select><input type="number" inputmode="decimal" step="0.01" min="0" placeholder="Сума €" aria-label="Сума" value="${amt!=null?(+amt).toFixed(2):''}"><button type="button" class="ico" aria-label="Махни реда">${svg('<path d="M6 6l12 12M18 6L6 18"/>',18)}</button>`;$('rrows').append(d);rTot()}
+function rTot(){let t=0;$('rrows').querySelectorAll('input').forEach(i=>t+=parseFloat(i.value)||0);$('rtot').textContent=fmt.format(t)}
+$('rrows').addEventListener('input',rTot);
+$('rrows').addEventListener('click',e=>{const b=e.target.closest('button');if(b){b.parentElement.remove();rTot()}});
+$('radd').onclick=()=>addRow('other',null);
+$('rclose').onclick=()=>$('rdlg').close();
+$('rdlg').addEventListener('close',()=>{scanCtl&&scanCtl.abort();if(rUrl){URL.revokeObjectURL(rUrl);rUrl=null}});
+$('setb').onclick=()=>{$('kin').value=getKey();$('kst').textContent=getKey()?'Ключът е запазен. Ползва се умното разчитане.':'Няма ключ. Ползва се безплатното разчитане.';$('sdlg').showModal()};
+$('sclose').onclick=()=>$('sdlg').close();
+$('kf').addEventListener('submit',e=>{e.preventDefault();const v=$('kin').value.trim();try{v?localStorage.setItem('mik-key',v):localStorage.removeItem('mik-key')}catch(x){}$('kst').textContent=v?'Ключът е запазен. Ползва се умното разчитане.':'Ключът е изтрит. Ползва се безплатното разчитане.'});
+$('expb').onclick=()=>{
+  const out={app:'money-is-the-key',v:1,saved:new Date().toISOString(),months:{}};
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('mik:'))out.months[k.slice(4)]=JSON.parse(localStorage.getItem(k))}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='money-arhiv-'+iso(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  toast('Архивът е свален.');
+};
+$('impb').onclick=()=>{$('impf').value='';$('impf').click()};
+$('impf').addEventListener('change',async()=>{
+  const f=$('impf').files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!d||d.app!=='money-is-the-key'||typeof d.months!=='object')throw 0;
+    let n=0;for(const [k,v] of Object.entries(d.months)){if(/^m-\d{4}-\d\d$/.test(k)&&v&&typeof v==='object'){local.set(k,{incomes:Array.isArray(v.incomes)?v.incomes:[],expenses:Array.isArray(v.expenses)?v.expenses:[]});n++}}
+    cache={};$('sdlg').close();await open();toast('Възстанових '+n+' месеца от архива.');
+  }catch(e){toast('Този файл не е архив от приложението.')}
+});
+$('manb').onclick=()=>{
+  $('rt').innerHTML='Нов разход<small>Въведи сумата ръчно</small>';$('rimg').parentElement.hidden=true;
+  $('rrows').innerHTML='';$('rstore').value='';$('rdate').value=sel||iso(new Date());addRow('food',null);$('rf').hidden=false;$('rdlg').showModal();$('rrows').querySelector('input').focus();
+};
+$('scanb').onclick=()=>{$('scanf').value='';$('scanf').click()};
+$('scanf').addEventListener('change',async()=>{
+  const file=$('scanf').files[0];if(!file)return;
+  $('rt').innerHTML='Касова бележка<small>Провери и потвърди</small>';$('rimg').parentElement.hidden=false;
+  rUrl=URL.createObjectURL(file);$('rimg').src=rUrl;
+  $('rf').hidden=true;$('rrows').innerHTML='';$('rst').className='';$('rst').innerHTML='<span class="spin"></span>Разчитам бележката… Това отнема около 10–30 секунди.'+(getKey()?'':' (безплатно разчитане)');
+  $('rdlg').showModal();
+  scanCtl=new AbortController();
+  const fallback=sel||iso(new Date());
+  const prompt=`Това е снимка на касова бележка, най-вероятно от България. Прочети я и върни САМО JSON обект в този вид:
+{"store":"име на магазина или заведението","date":"YYYY-MM-DD или null","currency":"EUR или BGN","total":число,"split":[{"cat":"id","amount":число}]}
+Разпредели артикулите по тези категории (id: значение):
+bank: банкови такси, кредити; power: ток; water: вода; phone: телефон, интернет; food: храна и стоки от магазин; coffee: кафе, напитки за из път; smoke: цигари, тютюн, нагреватели; rest: ресторант, кафене, бар, заведение (цялата сметка там); other: всичко друго (козметика, дрогерия, домакински и др.).
+Събери сумите по категория (по един ред на категория), сумата на split да е равна на total, след отстъпки. Ако бележката е от заведение, сложи всичко в rest. Ако годината не се чете, приеми ${fallback.slice(0,4)}. Ако не е касова бележка, върни {"error":"кратко обяснение на български"}.`;
+  try{
+    const r=getKey()?await readClaude(file,prompt,scanCtl.signal):await readOcr(file);
+    if(!r||r.error||!Array.isArray(r.split))throw{code:'unread',message:r&&r.error};
+    const k=String(r.currency||'EUR').toUpperCase()==='BGN'?1/BGN:1;
+    $('rstore').value=String(r.store||'').slice(0,60);
+    $('rdate').value=/^\d{4}-\d\d-\d\d$/.test(r.date||'')?r.date:fallback;
+    let any=0;r.split.forEach(x=>{const a=Math.round((+x.amount||0)*k*100)/100;if(a>0){addRow(CAT[x.cat]?x.cat:'other',a);any++}});
+    if(!any)addRow('other',(+r.total||0)*k||null);
+    $('rst').textContent=(r.ocr?'Безплатното разчитане намира само общата сума. Провери категорията. ':'')+(k!==1?'Сумите бяха в лева и са превърнати в евро (1 € = 1,95583 лв.). ':'')+'Провери сумите и категориите, после натисни „Запиши“.';
+    $('rf').hidden=false;
+  }catch(e){
+    if(e&&e.code==='cancelled')return;
+    const msg={auth:'API ключът не е валиден. Провери го в Настройки.',net:'Няма интернет. Въведи разхода ръчно отдолу.',rate_limited:'Твърде много опити наведнъж. Опитай пак след малко.',image_rejected:'Снимката не може да се отвори. Опитай с друга снимка.',unread:(e&&e.message)||'Не успях да прочета бележката. Опитай с по-ясна снимка или въведи ръчно отдолу.'}[e&&e.code]||'Не успях да прочета бележката. Опитай пак или въведи ръчно отдолу.';
+    $('rst').className='err';$('rst').textContent=msg;
+    $('rdate').value=fallback;$('rstore').value='';addRow('food',null);$('rf').hidden=false;
+  }
+});
+$('rf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const date=$('rdate').value,store=$('rstore').value.trim();if(!/^\d{4}-\d\d-\d\d$/.test(date))return;
+  const rows=[...$('rrows').children].map(r=>({cat:r.querySelector('select').value,amount:Math.round((parseFloat(r.querySelector('input').value)||0)*100)/100})).filter(x=>x.amount>0);
+  if(!rows.length)return;
+  const k='m-'+date.slice(0,7),d=k===curKey()?cur:await load(k);
+  rows.forEach((x,i)=>d.expenses.push({id:Date.now().toString(36)+i+Math.random().toString(36).slice(2,5),cat:x.cat,amount:x.amount,date,note:store,src:rUrl?'receipt':'manual'}));
+  save(k,d);$('rdlg').close();
+  const [yy,mm]=date.split('-').map(Number);y=yy;m=mm-1;sel=date;await open();
+  toast('Записах '+fmt.format(sum(rows))+' в '+rows.length+(rows.length===1?' панел.':' панела.'));
+});
+
+render();
+$('status').textContent='Данните се пазят само в този телефон. Прави архив от Настройки ⚙.';
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+open();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
