@@ -203,7 +203,9 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:
       <input id="eam" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="Сума в €" required aria-label="Сума в евро">
       <input id="edate" type="date" required aria-label="Дата">
       <input id="enote" class="full" placeholder="Бележка (по желание), напр. Lidl, сметка за ноември" maxlength="80" aria-label="Бележка">
+      <select id="ecat" class="full" aria-label="Категория"></select>
       <button class="pri full" type="submit" id="esub">Добави разход</button>
+      <button class="full" type="button" id="ecancel" hidden>Откажи промяната</button>
     </form>
     <div class="list" id="elist"></div>
   </div>
@@ -298,7 +300,7 @@ function render(){
 function renderDlg(){
   const c=CAT[openCat],ex=cur.expenses.filter(e=>e.cat===c.id).sort((a,b)=>b.date.localeCompare(a.date));
   $('dt').innerHTML=esc(c.name)+'<small>'+esc(MON[m]+' '+y)+' · '+esc(fmt.format(sum(ex)))+'</small>';
-  $('elist').innerHTML=ex.length?ex.map(e=>`<div class="row"><div class="nm">${esc(e.note||c.name)}<small>${esc(dShow(e.date))}</small></div><div class="am">${esc(fmt.format(+e.amount||0))}</div><button class="ico" data-x="${esc(e.id)}" aria-label="Изтрий">${svg('<path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9 7V4h6v3"/>',18)}</button></div>`).join(''):'<div class="empty">Няма разходи тук за този месец.</div>';
+  $('elist').innerHTML=ex.length?ex.map(e=>`<div class="row"><div class="nm">${esc(e.note||c.name)}<small>${esc(dShow(e.date))}</small></div><div class="am">${esc(fmt.format(+e.amount||0))}</div><button class="ico" data-ed="${esc(e.id)}" data-dt="${esc(e.date)}" aria-label="Промени">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>',18)}</button><button class="ico" data-x="${esc(e.id)}" data-dt="${esc(e.date)}" aria-label="Изтрий">${svg('<path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9 7V4h6v3"/>',18)}</button></div>`).join(''):'<div class="empty">Няма разходи тук за този месец.</div>';
 }
 async function open(){
   cur=await load(curKey());
@@ -337,7 +339,7 @@ async function renderReport(){
   const bc=CATS.map(c=>({c,t:sum(it.filter(e=>e.cat===c.id))})).filter(x=>x.t>0).sort((p,q)=>q.t-p.t);
   h+='<h4>По категории</h4>'+bc.map(({c,t})=>{const p=Math.round(t/sp*100);return `<div class="br" style="--c:${c.c}"><span class="badge s">${svg(c.i,17)}</span><div class="t"><span>${c.name}</span><b>${esc(fmt.format(t))}</b></div><span class="p">${p}%</span><div class="tr"><i style="width:${p}%"></i></div></div>`}).join('');
   const pl=per==='day'?it.slice():it.slice().sort((p,q)=>q.amount-p.amount).slice(0,5);
-  h+=`<h4>${per==='day'?'Плащания':'Най-големи плащания'}</h4><div class="pl">`+pl.map(e=>{const c=CAT[e.cat]||CAT.other;return `<div class="row" style="--c:${c.c}"><span class="badge s">${svg(c.i,17)}</span><div class="nm">${esc(e.note||c.name)}<small>${esc(c.name)}${per==='day'?'':' · '+esc(dShow(e.date))}</small></div><div class="am">${esc(fmt.format(+e.amount||0))}</div></div>`}).join('')+'</div>';
+  h+=`<h4>${per==='day'?'Плащания':'Най-големи плащания'}</h4><div class="pl">`+pl.map(e=>{const c=CAT[e.cat]||CAT.other;return `<div class="row" style="--c:${c.c}"><span class="badge s">${svg(c.i,17)}</span><div class="nm">${esc(e.note||c.name)}<small>${esc(c.name)}${per==='day'?'':' · '+esc(dShow(e.date))}</small></div><div class="am">${esc(fmt.format(+e.amount||0))}</div><button class="ico" data-ed="${esc(e.id)}" data-dt="${esc(e.date)}" aria-label="Промени" style="border:0;background:transparent;color:var(--mute)">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>',18)}</button><button class="ico" data-x="${esc(e.id)}" data-dt="${esc(e.date)}" aria-label="Изтрий" style="border:0;background:transparent;color:var(--mute)">${svg('<path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9 7V4h6v3"/>',18)}</button></div>`}).join('')+'</div>';
   $('rep').innerHTML=h;
 }
 function toast(msg,undo){$('tmsg').textContent=msg;$('undo').style.display=undo?'':'none';$('toast').style.display='flex';clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').style.display='none',5000)}
@@ -349,15 +351,22 @@ $('next').onclick=()=>{if(++m>11){m=0;y++}open()};
 $('grid').addEventListener('click',e=>{
   const b=e.target.closest('.pan');if(b)openPanel(b.dataset.c);
 });
+function catOpts2(id){return CATS.map(c=>`<option value="${c.id}"${c.id===id?' selected':''}>${c.name}</option>`).join('')}
 function openPanel(id,date){
   openCat=id;const c=CAT[id];
   $('dlg').style.setProperty('--c',c.c);$('dbadge').innerHTML=svg(c.i);
   const t=new Date();$('edate').value=date||((t.getFullYear()===y&&t.getMonth()===m)?iso(t):y+'-'+pad(m+1)+'-01');
-  $('eam').value='';$('enote').value='';renderDlg();$('dlg').showModal();$('eam').focus();
+  $('eam').value='';$('enote').value='';$('ecat').innerHTML=catOpts2(id);endEdit();renderDlg();if(!$('dlg').open)$('dlg').showModal();$('eam').focus();
 }
+let editRef=null;
+function endEdit(){editRef=null;$('esub').textContent='Добави разход';$('ecancel').hidden=true}
+$('ecancel').onclick=()=>{endEdit();$('eam').value='';$('enote').value=''};
+async function findExp(id,date){const k='m-'+date.slice(0,7),d=k===curKey()?cur:await load(k);const n=d.expenses.findIndex(x=>x.id===id);return n<0?null:{k,d,n,item:d.expenses[n]}}
+async function startEdit(id,date){const f=await findExp(id,date);if(!f)return;openPanel(f.item.cat);editRef={id,date};$('eam').value=f.item.amount;$('edate').value=f.item.date;$('enote').value=f.item.note||'';$('esub').textContent='Запази промяната';$('ecancel').hidden=false;$('eam').focus()}
+async function delExp(id,date){const f=await findExp(id,date);if(!f)return;f.d.expenses.splice(f.n,1);save(f.k,f.d);lastDel={kind:'exp',k:f.k,item:f.item};render();toast('Изтрих разход от '+fmt.format(f.item.amount),true)}
 $('cal').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;sel=b.dataset.d;renderCal();renderReport()});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;per=b.dataset.p;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderReport()});
-$('rep').addEventListener('click',e=>{const b=e.target.closest('button[data-add]');if(b)openPanel(b.dataset.add,sel)});
+$('rep').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.add)openPanel(b.dataset.add,sel);else if(b.dataset.x)delExp(b.dataset.x,b.dataset.dt);else if(b.dataset.ed)startEdit(b.dataset.ed,b.dataset.dt)});
 $('dclose').onclick=()=>$('dlg').close();
 $('dlg').addEventListener('close',()=>{openCat=null});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
@@ -365,17 +374,19 @@ $('ef').addEventListener('submit',async e=>{
   e.preventDefault();
   const amount=Math.round(parseFloat($('eam').value.replace(',','.'))*100)/100,date=$('edate').value;
   if(!(amount>0)||!/^\d{4}-\d\d-\d\d$/.test(date))return;
-  const item={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),cat:openCat,amount,date,note:$('enote').value.trim()};
+  const cat=$('ecat').value||openCat;
+  if(editRef){const f=await findExp(editRef.id,editRef.date);if(f){f.d.expenses.splice(f.n,1);save(f.k,f.d)}}
+  const item={id:editRef?editRef.id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),cat,amount,date,note:$('enote').value.trim()};
+  const wasEdit=!!editRef;endEdit();if(wasEdit)toast('Промяната е запазена.');
   const k='m-'+date.slice(0,7);
   if(k===curKey()){cur.expenses.push(item);save(k,cur)}
-  else{const d=await load(k);d.expenses.push(item);save(k,d);toast('Записах го в '+MON[+date.slice(5,7)-1].toLowerCase()+' '+date.slice(0,4)+'.')}
+  else{const d=await load(k);d.expenses.push(item);save(k,d);if(!wasEdit)toast('Записах го в '+MON[+date.slice(5,7)-1].toLowerCase()+' '+date.slice(0,4)+'.')}
   $('eam').value='';$('enote').value='';render();$('eam').focus();
 });
 $('elist').addEventListener('click',e=>{
-  const b=e.target.closest('button[data-x]');if(!b)return;
-  const n=cur.expenses.findIndex(x=>x.id===b.dataset.x);if(n<0)return;
-  lastDel={kind:'exp',item:cur.expenses[n]};cur.expenses.splice(n,1);save(curKey(),cur);render();
-  toast('Изтрих разход от '+fmt.format(lastDel.item.amount),true);
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.x)delExp(b.dataset.x,b.dataset.dt);
+  else if(b.dataset.ed)startEdit(b.dataset.ed,b.dataset.dt);
 });
 
 // income
@@ -394,7 +405,7 @@ $('list').addEventListener('click',e=>{
   if(b.dataset.e!==undefined){const i=cur.incomes[+b.dataset.e];$('iname').value=i.name;$('iam').value=i.amount;$('f').dataset.edit=b.dataset.e;$('f').querySelector('.pri').textContent='Запази промяната';$('iname').focus()}
 });
 $('undo').onclick=()=>{
-  if(lastDel){if(lastDel.kind==='inc')cur.incomes.splice(lastDel.n,0,lastDel.item);else cur.expenses.push(lastDel.item);lastDel=null;save(curKey(),cur);render()}
+  if(lastDel){if(lastDel.kind==='inc')cur.incomes.splice(lastDel.n,0,lastDel.item);else{const k=lastDel.k||curKey(),it=lastDel.item;lastDel=null;(k===curKey()?Promise.resolve(cur):load(k)).then(d=>{d.expenses.push(it);save(k,d);render()});$('toast').style.display='none';return}lastDel=null;save(curKey(),cur);render()}
   $('toast').style.display='none';
 };
 $('copy').onclick=async()=>{
